@@ -1,0 +1,13 @@
+{
+  "name": "sistema-inventarios",
+  "version": "1.0.0",
+  "description": "Sistema de inventarios con modelos determinísticos: EOQ, lote de producción, déficit planeado y descuentos por cantidad.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/modelos.test.js",
+    "build": "node build.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

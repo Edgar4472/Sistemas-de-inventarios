@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Inventarios Determinísticos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Inventarios Determinísticos</h1>
+      <p class="sub">Calcula el lote económico que equilibra los costos de preparación, conservación y déficit. Los resultados se actualizan al cambiar cualquier dato.</p>
+    </div>
+    <button class="btn theme-btn" id="tema" type="button">Cambiar tema</button>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Modelo">
+    <button class="tab" role="tab" id="tab-base" aria-selected="true" aria-controls="vista-base" type="button">Lote económico</button>
+    <button class="tab" role="tab" id="tab-desc" aria-selected="false" aria-controls="vista-desc" type="button">Descuentos por cantidad</button>
+  </div>
+
+  <!-- ===== Lote económico (EOQ / producción / déficit) ===== -->
+  <section id="vista-base" role="tabpanel" aria-labelledby="tab-base">
+    <div class="layout">
+      <aside class="panel inputs" aria-label="Datos del modelo">
+        <h2>Datos</h2>
+        <div class="row2">
+          <div class="field"><label for="D">Demanda anual (D)</label><input id="D" type="number" min="0" step="any" value="1000"><span class="hint">unidades por año</span></div>
+          <div class="field"><label for="K">Costo de pedido (K)</label><input id="K" type="number" min="0" step="any" value="50"><span class="hint">$ por pedido o preparación</span></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="h">Conservación (h)</label><input id="h" type="number" min="0" step="any" value="2"><span class="hint">$ por unidad al año</span></div>
+          <div class="field"><label for="c">Costo unitario (c)</label><input id="c" type="number" min="0" step="any" value="10"><span class="hint">$ por unidad, opcional</span></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="L">Tiempo de entrega (L)</label><input id="L" type="number" min="0" step="any" value="5"><span class="hint">días</span></div>
+          <div class="field"><label for="dias">Días por año</label><input id="dias" type="number" min="1" step="any" value="365"><span class="hint">365, 360 o días hábiles</span></div>
+        </div>
+
+        <div class="toggle">
+          <input type="checkbox" id="chkP">
+          <label for="chkP">Reposición gradual (producción propia)<span class="hint">El lote llega poco a poco a una tasa P mayor que D.</span></label>
+        </div>
+        <div class="cond" id="condP" hidden>
+          <div class="field"><label for="P">Tasa de producción (P)</label><input id="P" type="number" min="0" step="any" value="4000"><span class="hint">unidades por año</span></div>
+        </div>
+
+        <div class="toggle">
+          <input type="checkbox" id="chkS">
+          <label for="chkS">Permitir déficit planeado<span class="hint">Se aceptan pedidos pendientes que se surten al reponer.</span></label>
+        </div>
+        <div class="cond" id="condS" hidden>
+          <div class="field"><label for="p">Costo de déficit (p)</label><input id="p" type="number" min="0" step="any" value="8"><span class="hint">$ por unidad pendiente al año</span></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" id="ejemplo-base" type="button">Restablecer ejemplo</button>
+          <button class="btn" id="copiar-base" type="button">Copiar resultados</button>
+        </div>
+        <p class="hint" id="copiado-base" role="status" style="color:var(--muted);font-size:0.8rem" hidden></p>
+      </aside>
+
+      <div class="stack" id="res-base" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ===== Descuentos por cantidad ===== -->
+  <section id="vista-desc" role="tabpanel" aria-labelledby="tab-desc" hidden>
+    <div class="layout">
+      <aside class="panel inputs" aria-label="Datos de descuentos">
+        <h2>Datos</h2>
+        <div class="row2">
+          <div class="field"><label for="dD">Demanda anual (D)</label><input id="dD" type="number" min="0" step="any" value="1000"><span class="hint">unidades por año</span></div>
+          <div class="field"><label for="dK">Costo de pedido (K)</label><input id="dK" type="number" min="0" step="any" value="50"><span class="hint">$ por pedido</span></div>
+        </div>
+        <div class="field">
+          <label for="hmodo">Costo de conservación</label>
+          <select id="hmodo">
+            <option value="tasa">Porcentaje anual del precio</option>
+            <option value="fijo">Monto fijo por unidad al año</option>
+          </select>
+        </div>
+        <div class="field"><label for="hval" id="hval-label">Tasa anual (%)</label><input id="hval" type="number" min="0" step="any" value="20"><span class="hint" id="hval-hint">h = tasa × precio del tramo</span></div>
+        <div class="field"><label for="dL">Días por año</label><input id="dL" type="number" min="1" step="any" value="365"></div>
+
+        <div>
+          <h3 style="margin-bottom:8px">Tramos de precio</h3>
+          <div class="tramos" id="tramos"></div>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="btn small" id="add-tramo" type="button">Agregar tramo</button>
+            <button class="btn small" id="ejemplo-desc" type="button">Restablecer ejemplo</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="stack" id="res-desc" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <footer>
+    Modelos determinísticos con demanda constante y conocida. Todos los costos y tasas son anuales. El tamaño de lote se calcula como valor continuo; redondéalo a un entero según el contexto.
+  </footer>
+</div>
+<script src="../src/modelos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
